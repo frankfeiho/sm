@@ -1308,81 +1308,106 @@ export default {
 				uni.showLoading({ title: '保存中...' })
 			}
 			try {
-				const saveData = this.buildSaveData(true)
-				const saveData2 = this.buildSaveData(false)
+				const saveData = this.buildSaveData()
+				const saveData2 = this.buildSaveData2()
 				const K3CloudApiSdk = require("@kingdee-nodejs/k3cloud")
 				const client = new K3CloudApiSdk(this.apiConfig)
 				const response_ = await client.save("QM_InspectBill", saveData)
-				const response = await client.save("QM_InspectBill", saveData2)
-				if (response && response.Result && response.Result.ResponseStatus.IsSuccess) {
-					if (type === true) {
-						const param = {
-							Ids: response.Result.Id
+				const response2 = await client.save("QM_InspectBill", saveData2)
+				if (response2 && response2.Result && response2.Result.ResponseStatus.IsSuccess) {
+					const items = response2.Result.NeedReturnData[0].FEntity[0].FPolicyDetail
+					let usePolicyPassId = 0
+					let usePolicyUnpassId = 0
+					items.map(item => {
+						if (item.FUsePolicy === 'A') {
+							usePolicyPassId = item.FDetailID
+						} else {
+							usePolicyUnpassId = item.FDetailID
 						}
-						const res = await client.submit("QM_InspectBill", param)
-						if (res && res.Result && res.Result.ResponseStatus.IsSuccess) {
-							// const result = await client.audit("QM_InspectBill", param)
-							// uni.hideLoading()
-							// if (result && result.Result && result.Result.ResponseStatus.IsSuccess) {
-							// 	uni.showToast({
-							// 		title: '提交成功',
-							// 		icon: 'success',
-							// 		duration: '3000'
-							// 	})
-							// 	uni.navigateTo({
-							// 	  url: '/pages/index'
-							// 	})
-							// } else {
-							// 	let errorString = '审核失败'
-							// 	if (result && result.Result && result.Result.ResponseStatus?.Errors && result.Result.ResponseStatus.Errors.length) {
-							// 		errorString = result.Result.ResponseStatus.Errors[0].Message
-							// 	}
-							// 	uni.showToast({
-							// 		title: errorString,
-							// 		icon: 'error',
-							// 		duration: '3000'
-							// 	})
-							// }
-							uni.hideLoading()
-							uni.showToast({
-								title: '提交成功',
-								icon: 'success',
-								duration: '3000'
-							})
-							uni.navigateTo({
-							  url: '/pages/index'
-							})
+					})
+					const saveData3 = this.buildSaveData3(usePolicyPassId, usePolicyUnpassId)
+					const response = await client.save("QM_InspectBill", saveData3)
+					if (response && response.Result && response.Result.ResponseStatus.IsSuccess) {
+						if (type === true) {
+							const param = {
+								Ids: response.Result.Id
+							}
+							const res = await client.submit("QM_InspectBill", param)
+							if (res && res.Result && res.Result.ResponseStatus.IsSuccess) {
+								// const result = await client.audit("QM_InspectBill", param)
+								// uni.hideLoading()
+								// if (result && result.Result && result.Result.ResponseStatus.IsSuccess) {
+								// 	uni.showToast({
+								// 		title: '提交成功',
+								// 		icon: 'success',
+								// 		duration: '3000'
+								// 	})
+								// 	uni.navigateTo({
+								// 	  url: '/pages/index'
+								// 	})
+								// } else {
+								// 	let errorString = '审核失败'
+								// 	if (result && result.Result && result.Result.ResponseStatus?.Errors && result.Result.ResponseStatus.Errors.length) {
+								// 		errorString = result.Result.ResponseStatus.Errors[0].Message
+								// 	}
+								// 	uni.showToast({
+								// 		title: errorString,
+								// 		icon: 'error',
+								// 		duration: '3000'
+								// 	})
+								// }
+								uni.hideLoading()
+								uni.showToast({
+									title: '提交成功',
+									icon: 'success',
+									duration: '3000'
+								})
+								uni.navigateTo({
+								  url: '/pages/index'
+								})
+							} else {
+								uni.hideLoading()
+								let errorString = '提交失败'
+								if (res && res.Result && res.Result.ResponseStatus?.Errors && res.Result.ResponseStatus.Errors.length) {
+									errorString = res.Result.ResponseStatus.Errors[0].Message
+								}
+								uni.showToast({
+									title: '提交失败',
+									icon: 'error',
+									duration: '3000'
+								})
+							}
 						} else {
 							uni.hideLoading()
-							let errorString = '提交失败'
-							if (res && res.Result && res.Result.ResponseStatus?.Errors && res.Result.ResponseStatus.Errors.length) {
-								errorString = res.Result.ResponseStatus.Errors[0].Message
-							}
+							const billNo = this.billNo
 							uni.showToast({
-								title: '提交失败',
-								icon: 'error',
-								duration: '3000'
+							  title: '保存成功',
+							  icon: 'success',
+							  duration: 1500
 							})
+							setTimeout(() => {
+							  uni.navigateTo({
+								url: `/pages/detail?billNo=${encodeURIComponent(billNo)}&formId=QM_InspectBill`
+							  })
+							}, 1500)
 						}
 					} else {
 						uni.hideLoading()
-						const billNo = this.billNo
+						let errorString = '保存失败'
+						if (response && response.Result && response.Result.ResponseStatus?.Errors && response.Result.ResponseStatus.Errors.length) {
+							errorString = response.Result.ResponseStatus.Errors[0].Message
+						}
 						uni.showToast({
-						  title: '保存成功',
-						  icon: 'success',
-						  duration: 1500
+							title: errorString,
+							icon: 'error',
+							duration: '3000'
 						})
-						setTimeout(() => {
-						  uni.navigateTo({
-						    url: `/pages/detail?billNo=${encodeURIComponent(billNo)}&formId=QM_InspectBill`
-						  })
-						}, 1500)
 					}
 				} else {
 					uni.hideLoading()
 					let errorString = '保存失败'
-					if (response && response.Result && response.Result.ResponseStatus?.Errors && response.Result.ResponseStatus.Errors.length) {
-						errorString = response.Result.ResponseStatus.Errors[0].Message
+					if (response2 && response2.Result && response2.Result.ResponseStatus?.Errors && response2.Result.ResponseStatus.Errors.length) {
+						errorString = response2.Result.ResponseStatus.Errors[0].Message
 					}
 					uni.showToast({
 						title: errorString,
@@ -1402,7 +1427,7 @@ export default {
 		},
 		
 		// 构建保存数据
-		buildSaveData(ifFirst) {
+		buildSaveData() {
 			const itemDetails = this.inspectItems.map((item, index) => {
 				let FInspectValKey = ''
 				let FTargetValKey = ''
@@ -1487,111 +1512,56 @@ export default {
 					// }
 				};
 			});
-			let ifChanged = true
-			if (this.formData.inspectQty === this.initInspectQty && this.formData.qualifiedQty === this.initQualifiedQty && this.formData.unqualifiedQty === this.initUnqualifiedQty ) {
-				ifChanged = false
-			}
-			const policyDetails = []
-			if (this.formData.inspectQty && this.formData.inspectResult !== '3') {
-				if (this.formData.qualifiedQty) {
-					const data1 = {
-						FDetailID: ifChanged ? 0 : this.formData.usePolicyPassId ?? 0,
-						FPolicyMaterialId: {
-							FNUMBER: this.formData.policyMaterialId
-						},
-						FPolicyStatus: '1',
-						FPolicyQty: this.formData.qualifiedQty,
-						FBasePolicyQty: this.formData.qualifiedQty,
-						FUsePolicy: this.formData.usePolicyPass
-					}
-					policyDetails.push(data1)
-				}
-				if (this.formData.unqualifiedQty) {
-					const data1 = {
-						FDetailID: ifChanged ? 0 : this.formData.usePolicyUnpassId ?? 0,
-						FPolicyMaterialId: {
-							FNUMBER: this.formData.policyMaterialId
-						},
-						FPolicyStatus: '2',
-						FPolicyQty: this.formData.unqualifiedQty,
-						FBasePolicyQty: this.formData.unqualifiedQty,
-						FUsePolicy: this.formData.usePolicyUnpass
-					}
-					policyDetails.push(data1)
-				}
-			}
+			
 			let entityEntry = {}
-			if (ifFirst) {
-				entityEntry = {
-					FEntryID: this.materialInfo.id,
-					FMaterialId: {
-							FNUMBER: this.materialInfo.code
-					},
-					FQCSchemeId: {
-							FNUMBER: this.formData.qcSchemeId
-					},
-					FUnitID: {
-							FNUMBER: this.formData.unitId
-					},
-					FInspectResult: this.formData.inspectResult,
-					FQCStatus: this.formData.qcStatus,
-					FSupplierId:{
-							FNUMBER: this.supplierInfo?.id
-					},
-					FStockId: {
-							FNUMBER: this.warehouseInfo?.id
-					},
-					FLot: {
-							FNumber: this.warehouseInfo?.lot
-					},
-					FWorkshopId: {
-							FNUMBER: this.warehouseInfo?.WorkshopId
-					},
-					F_W_StockLocId: this.formData.fWStockLocId,
-					FBaseUnitId: {
-							FNUMBER: this.formData.baseUnitId ? this.formData.baseUnitId : this.formData.unitId
-					},
-					FItemDetail: itemDetails
-				}
-			} else {
-				if (ifChanged) {
-					entityEntry = {
-						FEntryID: this.materialInfo.id,
-						FQCSchemeId: {
-								FNUMBER: this.formData.qcSchemeId
-						},
-						FUnitID: {
-								FNUMBER: this.formData.unitId
-						},
-						FSampleDamageQty: Number(this.formData.sampleDamageQty), //ifChanged ? Number(this.formData.sampleDamageQty) : 0,
-						FUnqualifiedQty: ifChanged ? Number(this.formData.unqualifiedQty) : 0,
-						FQualifiedQty: ifChanged ? Number(this.formData.qualifiedQty) : 0,
-						FMemo2: this.formData.memo,
-						FSampleDamageBearer: this.formData.sampleDamageBearer,
-						FInspectResult: this.formData.inspectResult,
-						F_W_StockLocId: this.formData.fWStockLocId,
-						FPolicyDetail: policyDetails,
-					}
-				} else {
-					entityEntry = {
-						FEntryID: this.materialInfo.id,
-						FQCSchemeId: {
-								FNUMBER: this.formData.qcSchemeId
-						},
-						FUnitID: {
-								FNUMBER: this.formData.unitId
-						},
-						FMemo2: this.formData.memo,
-						FSampleDamageBearer: this.formData.sampleDamageBearer,
-						FInspectResult: this.formData.inspectResult,
-						F_W_StockLocId: this.formData.fWStockLocId,
-						FPolicyDetail: policyDetails,
-					}
-				}
+			entityEntry = {
+				FEntryID: this.materialInfo.id,
+				FItemDetail: itemDetails
 			}
 			const saveData = {
 				NeedUpDateFields: [],
 				NeedReturnFields: [],
+				IsDeleteEntry: false,
+				SubSystemId: "",
+				IsVerifyBaseDataField: false,
+				IsEntryBatchFill: false,
+				ValidateFlag: true,
+				NumberSearch: true,
+				IsAutoAdjustField: false,
+				InterationFlags: "",
+				IgnoreInterationFlag: "",
+				IsControlPrecision: false,
+				ValidateRepeatJson: false,
+				Model: {
+					FID: this.formData.fId,
+					FEntity: [entityEntry]
+				}
+			};
+			saveData.Model.F_XCX_JSON = JSON.stringify(saveData)
+			return saveData;
+		},
+		
+		buildSaveData2() {
+			let entityEntry = {}
+			entityEntry = {
+				FEntryID: this.materialInfo.id,
+				FQCSchemeId: {
+						FNUMBER: this.formData.qcSchemeId
+				},
+				FUnitID: {
+						FNUMBER: this.formData.unitId
+				},
+				FSampleDamageQty: Number(this.formData.sampleDamageQty), //ifChanged ? Number(this.formData.sampleDamageQty) : 0,
+				FUnqualifiedQty: Number(this.formData.unqualifiedQty),
+				FQualifiedQty: Number(this.formData.qualifiedQty),
+				FMemo2: this.formData.memo,
+				FSampleDamageBearer: this.formData.sampleDamageBearer,
+				FInspectResult: this.formData.inspectResult,
+				F_W_StockLocId: this.formData.fWStockLocId,
+			}
+			const saveData = {
+				NeedUpDateFields: [],
+				NeedReturnFields: ["FPolicyDetail", "FPolicyQty", "FUsePolicy"],
 				IsDeleteEntry: false,
 				SubSystemId: "",
 				IsVerifyBaseDataField: false,
@@ -1619,9 +1589,58 @@ export default {
 					FEntity: [entityEntry]
 				}
 			};
-			if (!ifFirst) {
-				saveData.NeedUpDateFields = ["FEntity", "FQCSchemeId", "FUnitID", "FSampleDamageQty", "FQualifiedQty", "FUnqualifiedQty", "FMemo2", "FSampleDamageBearer", "FInspectResult", "F_W_StockLocId", "FPolicyDetail", "FPolicyStatus", "FPolicyQty", "FBasePolicyQty", "FUsePolicy"]
+			saveData.Model.F_XCX_JSON = JSON.stringify(saveData)
+			return saveData;
+		},
+		
+		buildSaveData3(usePolicyPassId, usePolicyUnpassId) {
+			const policyDetails = []
+			if (this.formData.inspectQty && this.formData.inspectResult !== '3') {
+				if (this.formData.qualifiedQty) {
+					const data1 = {
+						FDetailID: usePolicyPassId,
+						FPolicyStatus: '1',
+						FPolicyQty: this.formData.qualifiedQty,
+						FBasePolicyQty: this.formData.qualifiedQty,
+						FUsePolicy: this.formData.usePolicyPass
+					}
+					policyDetails.push(data1)
+				}
+				if (this.formData.unqualifiedQty) {
+					const data1 = {
+						FDetailID: usePolicyUnpassId,
+						FPolicyStatus: '2',
+						FPolicyQty: this.formData.unqualifiedQty,
+						FBasePolicyQty: this.formData.unqualifiedQty,
+						FUsePolicy: this.formData.usePolicyUnpass
+					}
+					policyDetails.push(data1)
+				}
 			}
+			let entityEntry = {}
+			entityEntry = {
+				FEntryID: this.materialInfo.id,
+				FPolicyDetail: policyDetails,
+			}
+			const saveData = {
+				NeedUpDateFields: [],
+				NeedReturnFields: [],
+				IsDeleteEntry: false,
+				SubSystemId: "",
+				IsVerifyBaseDataField: false,
+				IsEntryBatchFill: false,
+				ValidateFlag: true,
+				NumberSearch: true,
+				IsAutoAdjustField: false,
+				InterationFlags: "",
+				IgnoreInterationFlag: "",
+				IsControlPrecision: false,
+				ValidateRepeatJson: false,
+				Model: {
+					FID: this.formData.fId,
+					FEntity: [entityEntry]
+				}
+			};
 			saveData.Model.F_XCX_JSON = JSON.stringify(saveData)
 			return saveData;
 		},
