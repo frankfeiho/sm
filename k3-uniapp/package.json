@@ -1,0 +1,22 @@
+{
+  "dependencies": {
+    "@kingdee-nodejs/k3cloud": "^0.0.2",
+    "axios": "^1.13.4",
+    "crypto-js": "^4.2.0",
+    "dingtalk-jsapi": "^3.0.32",
+    "pinia": "^2.1.7"
+  },
+  "uni-app": {
+    "scripts": {
+      "mp-dingtalk": {
+        "title": "钉钉小程序",
+        "env": {
+          "UNI_PLATFORM": "mp-alipay"
+        },
+        "define": {
+          "MP-DINGTALK": true
+        }
+      }
+    }
+  }
+}

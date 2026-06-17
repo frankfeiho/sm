@@ -1,0 +1,7 @@
+com\kingdee\sm\dto\ApiResponse.class
+com\kingdee\sm\config\DingtalkConfig.class
+com\kingdee\sm\controller\DingtalkUserController.class
+com\kingdee\sm\service\impl\DingtalkServiceImpl.class
+com\kingdee\sm\dto\ApiResponse$ApiResponseBuilder.class
+com\kingdee\sm\Application.class
+com\kingdee\sm\service\DingtalkService.class

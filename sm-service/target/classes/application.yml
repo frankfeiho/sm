@@ -1,0 +1,16 @@
+server:
+  port: 8085
+  servlet:
+    context-path: /sm-service
+
+spring:
+  application:
+    name: sm-service
+dingtalk:
+  app-key: ${DINGTALK_APP_KEY:dingn05c7vmusckolda3}
+  app-secret: ${DINGTALK_APP_SECRET:Igzl99eAA0MCgXtbojCVMpIUocrJIrzWugzOjR_gRjmOGiAE5IykKiviEuriBTcG}
+  base-url: https://api.dingtalk.com
+
+logging:
+  level:
+    com.kingdee.sm: DEBUG
