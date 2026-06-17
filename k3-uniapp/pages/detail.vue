@@ -131,45 +131,49 @@
 					</uni-forms-item> -->
 					<view class="form-item">
 						<view class="label">检验数量</view>
-						<view class="value">{{formData.inspectQty || ''}}</view>
+						<view class="value">{{formData.inspectQty}}</view>
 					</view>
 					<view v-if="formData.inspectResult!=='3'">
 						<uni-forms-item v-if="!readOnly" label="合格数" name="qualifiedQty">
 							<uni-easyinput 
-								type="number" 
+								type="number"
 								v-model="formData.qualifiedQty" 
 								placeholder="请输入合格数"
+								@blur="validateQualifiedQty"
+								@input="filterNumber($event, 'qualifiedQty')"
 							/>
 						</uni-forms-item>
 						<view v-else class="form-item">
 							<view class="label">合格数</view>
-							<view class="value">{{formData.qualifiedQty || ''}}</view>
+							<view class="value">{{formData.qualifiedQty}}</view>
 						</view>
 						<uni-forms-item v-if="!readOnly" label="不合格数" name="unqualifiedQty">
 							<uni-easyinput 
-								type="number" 
+								type="number"
 								v-model="formData.unqualifiedQty" 
 								placeholder="请输入不合格数"
 								@blur="validateUnqualifiedQty"
+								@input="filterNumber($event, 'unqualifiedQty')"
 								 class="my-input"
 							/>
 						</uni-forms-item>
 						<view v-else class="form-item">
 							<view class="label">不合格数</view>
-							<view class="value">{{formData.unqualifiedQty || ''}}</view>
+							<view class="value">{{formData.unqualifiedQty}}</view>
 						</view>
 						<uni-forms-item v-if="!readOnly" label="样本破坏数" name="sampleDamageQty">
 							<uni-easyinput 
-								type="number" 
+								type="number"
 								v-model="formData.sampleDamageQty" 
 								placeholder="请输入样本破坏数"
 								@blur="validateSampleDamageQty"
-								 class="my-input"
+								@input="filterNumber($event, 'sampleDamageQty')"
+								class="my-input"
 							/>
 						</uni-forms-item>
 						<view v-else class="form-item">
 							<view class="label">样本破坏数</view>
-							<view class="value">{{formData.sampleDamageQty || ''}}</view>
+							<view class="value">{{formData.sampleDamageQty}}</view>
 						</view>
 						<uni-forms-item v-if="!readOnly" label="备注" name="memo">
 							<uni-easyinput
@@ -380,6 +384,7 @@ export default {
 			initInspectQty: undefined,
 			initQualifiedQty: undefined,
 			initUnqualifiedQty: undefined,
+			initSampleDamageQty: undefined,
 			formData: {
 				fWStockLocId: undefined,
 				basePolicyQty: undefined,
@@ -418,6 +423,7 @@ export default {
 				unitId: "",
 				unitName: "",
 				unqualifiedQty: undefined,
+				sampleDamageQty: undefined,
 				usePolicy: "",
 				usePolicyName: "",
 				usePolicyPass: "",
@@ -556,6 +562,15 @@ export default {
 			// 通常Pad宽度大于768px
 			this.isPad = this.windowWidth >= this.windowHeight
 		},
+		filterNumber(val, prop) {
+			if (val !== '') {
+				const numString = val.replace(/[^\d]/g, '')
+				const num = Number(numString)
+				this.$nextTick(() => {
+					this.$set(this.formData, prop, num ?? 0)
+				})
+			}
+		},
 		createK3Client() {
 			try {
 				const K3CloudApiSdk = require("@kingdee-nodejs/k3cloud");
@@ -658,6 +673,7 @@ export default {
 			this.formData.unqualifiedQty = data.Entity[0].UnqualifiedQty
 			this.initUnqualifiedQty = data.Entity[0].UnqualifiedQty
 			this.formData.sampleDamageQty = data.Entity[0].SampleDamageQty
+			this.initSampleDamageQty = data.Entity[0].SampleDamageQty
 			this.formData.sampleDamageBearer = data.Entity[0].SampleDamageBearer
 			this.formData.sampleDamageBearerName = this.getSampleDamageBearer(data.Entity[0].SampleDamageBearer)
 			this.formData.memo = data.Entity[0].FMemo2
@@ -670,9 +686,11 @@ export default {
 				data.Entity[0].PolicyDetail.map(item => {
 					if (item.UsePolicy === 'A') {
 						this.formData.usePolicyPass = item.UsePolicy
+						this.formData.usePolicyPassId = item.Id
 						this.formData.usePolicyPassName = this.getUsePolicyName(item.UsePolicy)
 					} else {
 						this.formData.usePolicyUnpass = item.UsePolicy
+						this.formData.usePolicyUnpassId = item.Id
 						this.formData.usePolicyUnpassName = this.getUsePolicyName(item.UsePolicy)
 					}
 				})
@@ -1291,7 +1309,8 @@ export default {
 			}
 			try {
 				const saveData = this.buildSaveData(true)
-				const saveData2 = this.buildSaveData(false)
+				const saveData2 = this.buildSaveData2()
+				const saveData3 = this.buildSaveData3()
 				const K3CloudApiSdk = require("@kingdee-nodejs/k3cloud")
 				const client = new K3CloudApiSdk(this.apiConfig)
 				const response_ = await client.save("QM_InspectBill", saveData)
@@ -1348,11 +1367,17 @@ export default {
 						}
 					} else {
 						uni.hideLoading()
+						const billNo = this.billNo
 						uni.showToast({
-							title: '保存成功',
-							icon: 'success',
-							duration: '3000'
+						  title: '保存成功',
+						  icon: 'success',
+						  duration: 1500
 						})
+						setTimeout(() => {
+						  uni.navigateTo({
+						    url: `/pages/detail?billNo=${encodeURIComponent(billNo)}&formId=QM_InspectBill`
+						  })
+						}, 1500)
 					}
 				} else {
 					uni.hideLoading()
@@ -1463,11 +1488,15 @@ export default {
 					// }
 				};
 			});
+			let ifChanged = true
+			if (this.formData.inspectQty === this.initInspectQty && this.formData.qualifiedQty === this.initQualifiedQty && this.formData.unqualifiedQty === this.initUnqualifiedQty ) {
+				ifChanged = false
+			}
 			const policyDetails = []
 			if (this.formData.inspectQty && this.formData.inspectResult !== '3') {
 				if (this.formData.qualifiedQty) {
 					const data1 = {
-						FDetailID: 0,
+						FDetailID: ifChanged ? 0 : this.formData.usePolicyPassId ?? 0,
 						FPolicyMaterialId: {
 							FNUMBER: this.formData.policyMaterialId
 						},
@@ -1480,7 +1509,7 @@ export default {
 				}
 				if (this.formData.unqualifiedQty) {
 					const data1 = {
-						FDetailID: 0,
+						FDetailID: ifChanged ? 0 : this.formData.usePolicyUnpassId ?? 0,
 						FPolicyMaterialId: {
 							FNUMBER: this.formData.policyMaterialId
 						},
@@ -1526,46 +1555,39 @@ export default {
 					FItemDetail: itemDetails
 				}
 			} else {
-				let ifChanged = true
-				if (this.formData.inspectQty === this.initInspectQty && this.formData.qualifiedQty === this.initQualifiedQty && this.formData.unqualifiedQty === this.initUnqualifiedQty) {
-					ifChanged = false
-				}
-				entityEntry = {
-					FEntryID: this.materialInfo.id,
-					FMaterialId: {
-							FNUMBER: this.materialInfo.code
-					},
-					FQCSchemeId: {
-							FNUMBER: this.formData.qcSchemeId
-					},
-					FUnitID: {
-							FNUMBER: this.formData.unitId
-					},
-					// FInspectQty: ifChanged ? Number(this.formData.inspectQty) : 0,
-					FSampleDamageQty: this.formData.sampleDamageQty,
-					FUnqualifiedQty: ifChanged ? Number(this.formData.unqualifiedQty) : 0,
-					FQualifiedQty: ifChanged ? Number(this.formData.qualifiedQty) : 0,
-					FMemo2: this.formData.memo,
-					FSampleDamageBearer: this.formData.sampleDamageBearer,
-					FInspectResult: this.formData.inspectResult,
-					FQCStatus: this.formData.qcStatus,
-					FSupplierId:{
-							FNUMBER: this.supplierInfo?.id
-					},
-					FStockId: {
-							FNUMBER: this.warehouseInfo?.id
-					},
-					FLot: {
-							FNumber: this.warehouseInfo?.lot
-					},
-					FWorkshopId: {
-							FNUMBER: this.warehouseInfo?.WorkshopId
-					},
-					F_W_StockLocId: this.formData.fWStockLocId,
-					FBaseUnitId: {
-							FNUMBER: this.formData.baseUnitId ? this.formData.baseUnitId : this.formData.unitId
-					},
-					FPolicyDetail: policyDetails,
+				if (ifChanged) {
+					entityEntry = {
+						FEntryID: this.materialInfo.id,
+						FQCSchemeId: {
+								FNUMBER: this.formData.qcSchemeId
+						},
+						FUnitID: {
+								FNUMBER: this.formData.unitId
+						},
+						FSampleDamageQty: Number(this.formData.sampleDamageQty), //ifChanged ? Number(this.formData.sampleDamageQty) : 0,
+						FUnqualifiedQty: ifChanged ? Number(this.formData.unqualifiedQty) : 0,
+						FQualifiedQty: ifChanged ? Number(this.formData.qualifiedQty) : 0,
+						FMemo2: this.formData.memo,
+						FSampleDamageBearer: this.formData.sampleDamageBearer,
+						FInspectResult: this.formData.inspectResult,
+						F_W_StockLocId: this.formData.fWStockLocId,
+						FPolicyDetail: policyDetails,
+					}
+				} else {
+					entityEntry = {
+						FEntryID: this.materialInfo.id,
+						FQCSchemeId: {
+								FNUMBER: this.formData.qcSchemeId
+						},
+						FUnitID: {
+								FNUMBER: this.formData.unitId
+						},
+						FMemo2: this.formData.memo,
+						FSampleDamageBearer: this.formData.sampleDamageBearer,
+						FInspectResult: this.formData.inspectResult,
+						F_W_StockLocId: this.formData.fWStockLocId,
+						FPolicyDetail: policyDetails,
+					}
 				}
 			}
 			const saveData = {
@@ -1574,7 +1596,7 @@ export default {
 				IsDeleteEntry: false,
 				SubSystemId: "",
 				IsVerifyBaseDataField: false,
-				IsEntryBatchFill: true,
+				IsEntryBatchFill: false,
 				ValidateFlag: true,
 				NumberSearch: true,
 				IsAutoAdjustField: false,
@@ -1595,9 +1617,294 @@ export default {
 					FInspectOrgId: {
 							FNUMBER: this.formData.inspectOrgId
 					},
-					FEntity: [entityEntry],
+					FEntity: [entityEntry]
 				}
 			};
+			if (!ifFirst) {
+				saveData.NeedUpDateFields = ["FEntity", "FQCSchemeId", "FUnitID", "FSampleDamageQty", "FQualifiedQty", "FUnqualifiedQty", "FMemo2", "FSampleDamageBearer", "FInspectResult", "F_W_StockLocId", "FPolicyDetail", "FPolicyStatus", "FPolicyQty", "FBasePolicyQty", "FUsePolicy"]
+			}
+			saveData.Model.F_XCX_JSON = JSON.stringify(saveData)
+			return saveData;
+		},
+		
+		// 构建保存数据
+		buildSaveData2() {
+			let entityEntry = {}
+			entityEntry = {
+				FEntryID: this.materialInfo.id,
+				FQCSchemeId: {
+						FNUMBER: this.formData.qcSchemeId
+				},
+				FUnitID: {
+						FNUMBER: this.formData.unitId
+				},
+				FSampleDamageQty: Number(this.formData.sampleDamageQty), //ifChanged ? Number(this.formData.sampleDamageQty) : 0,
+				FUnqualifiedQty: ifChanged ? Number(this.formData.unqualifiedQty) : 0,
+				FQualifiedQty: ifChanged ? Number(this.formData.qualifiedQty) : 0,
+				FMemo2: this.formData.memo,
+				FSampleDamageBearer: this.formData.sampleDamageBearer,
+				FInspectResult: this.formData.inspectResult,
+				F_W_StockLocId: this.formData.fWStockLocId
+			}
+			const saveData = {
+				NeedUpDateFields: [],
+				NeedReturnFields: [],
+				IsDeleteEntry: false,
+				SubSystemId: "",
+				IsVerifyBaseDataField: false,
+				IsEntryBatchFill: false,
+				ValidateFlag: true,
+				NumberSearch: true,
+				IsAutoAdjustField: false,
+				InterationFlags: "",
+				IgnoreInterationFlag: "",
+				IsControlPrecision: false,
+				ValidateRepeatJson: false,
+				Model: {
+					FID: this.formData.fId,
+					FBillTypeID: {
+							FNUMBER: this.formData.billTypeID
+					},
+					FBusinessType: this.formData.businessType,
+					FDate: this.formData.date || dateStr, 
+					FSourceOrgId: {
+							FNUMBER: this.formData.sourceOrgId
+					},
+					FInspectOrgId: {
+							FNUMBER: this.formData.inspectOrgId
+					},
+					FEntity: [entityEntry]
+				}
+			};
+			if (!ifFirst) {
+				saveData.NeedUpDateFields = ["FEntity", "FQCSchemeId", "FUnitID", "FSampleDamageQty", "FQualifiedQty", "FUnqualifiedQty", "FMemo2", "FSampleDamageBearer", "FInspectResult", "F_W_StockLocId", "FPolicyDetail", "FPolicyStatus", "FPolicyQty", "FBasePolicyQty", "FUsePolicy"]
+			}
+			saveData.Model.F_XCX_JSON = JSON.stringify(saveData)
+			return saveData;
+		},
+		
+		// 构建保存数据
+		buildSaveData3(ifFirst) {
+			const itemDetails = this.inspectItems.map((item, index) => {
+				let FInspectValKey = ''
+				let FTargetValKey = ''
+				let FUpLimitKey = ''
+				let FDownLimitKey = ''
+				let FUpOffsetKey = ''
+				let FDownOffsetKey = ''
+				if (item.analysisMethodId==='1') {
+					FInspectValKey = 'FInspectValQ'
+					FTargetValKey = 'FTargetValQ'
+					FUpLimitKey = 'FUpLimitQ'
+					FDownLimitKey = 'FDownLimitQ'
+					FUpOffsetKey = 'FUpOffsetQ'
+					FDownOffsetKey = 'FDownOffsetQ'
+				} else if (item.analysisMethodId==='2') {
+					FInspectValKey = 'FInspectValB'
+					FTargetValKey = 'FTargetValB'
+					FUpLimitKey = 'FUpLimitB'
+					FDownLimitKey = 'FDownLimitB'
+					FUpOffsetKey = 'FUpOffsetB'
+					FDownOffsetKey = 'FDownOffsetB'
+				} else if (item.analysisMethodId==='3') {
+					FInspectValKey = 'FInspectValT'
+					FTargetValKey = 'FTargetValT'
+					FUpLimitKey = 'FUpLimitT'
+					FDownLimitKey = 'FDownLimitT'
+					FUpOffsetKey = 'FUpOffsetT'
+					FDownOffsetKey = 'FDownOffsetT'
+				}
+				return {
+					FDetailID: item.id,
+					FInspectItemId: {
+							FNUMBER: item.itemCode
+					},
+					FInspectResult1: item.inspectResult,
+					FAnalysisMethod: item.analysisMethodId,
+					FUnitId2:{
+							FNUMBER: item.unitId
+					}, 
+					FDefectlevel1: item.defectLevel,
+					FKeyInspect: item.keyInspect,
+					FSampleSchemeId1: {
+							FNUMBER: item.sampleSchemeId
+					},
+					FItemStatus: item.itemStatus,
+					FCompareSymbol: item.compareSymbol,
+					FSampleQty1: item.sampleQty,
+					FAcceptQty1: item.acceptQty,
+					FRejectQty1: item.rejectQty,
+					FSampleDamageQty1: item.sampleDamageQty,
+					FItemMemo: item.itemMemo,
+					FSUnqualifiedQty1: item.sUnqualifiedQty,
+					FInspectValKey: FInspectValKey,
+					FTargetValKey: FTargetValKey,
+					FUpLimitKey: FUpLimitKey,
+					FDownLimitKey: FDownLimitKey,
+					FUpOffsetKey: FUpOffsetKey,
+					FDownOffsetKey: FDownOffsetKey,
+					FInspectValQ: item.inspectValQ,
+					FInspectValT: item.inspectValT,
+					FInspectValB: {
+							FNUMBER: item.inspectValB
+					},
+					FTargetValQ: item.targetValQ,
+					// FUpLimitQ: item.upLimitQ,
+					// FDownLimitQ: item.downLimitQ,
+					// FUpOffsetQ: item.upOffsetQ,
+					// FDownOffsetQ: item.downOffsetQ,
+					FTargetValT: item.targetValT,
+					// FUpLimitT: item.upLimitT,
+					// FDownLimitT: item.downLimitT,
+					// FUpOffsetT: item.upOffsetT,
+					// FDownOffsetT: item.downOffsetT,
+					FTargetValB: {
+							FNUMBER: item.targetValB
+					},
+					// FUpLimitB: {
+					// 		FNUMBER: item.upLimitB
+					// },
+					// FDownLimitB:{
+					// 		FNUMBER: item.downLimitB
+					// }
+				};
+			});
+			let ifChanged = true
+			if (this.formData.inspectQty === this.initInspectQty && this.formData.qualifiedQty === this.initQualifiedQty && this.formData.unqualifiedQty === this.initUnqualifiedQty ) {
+				ifChanged = false
+			}
+			const policyDetails = []
+			if (this.formData.inspectQty && this.formData.inspectResult !== '3') {
+				if (this.formData.qualifiedQty) {
+					const data1 = {
+						FDetailID: ifChanged ? 0 : this.formData.usePolicyPassId ?? 0,
+						FPolicyMaterialId: {
+							FNUMBER: this.formData.policyMaterialId
+						},
+						FPolicyStatus: '1',
+						FPolicyQty: this.formData.qualifiedQty,
+						FBasePolicyQty: this.formData.qualifiedQty,
+						FUsePolicy: this.formData.usePolicyPass
+					}
+					policyDetails.push(data1)
+				}
+				if (this.formData.unqualifiedQty) {
+					const data1 = {
+						FDetailID: ifChanged ? 0 : this.formData.usePolicyUnpassId ?? 0,
+						FPolicyMaterialId: {
+							FNUMBER: this.formData.policyMaterialId
+						},
+						FPolicyStatus: '2',
+						FPolicyQty: this.formData.unqualifiedQty,
+						FBasePolicyQty: this.formData.unqualifiedQty,
+						FUsePolicy: this.formData.usePolicyUnpass
+					}
+					policyDetails.push(data1)
+				}
+			}
+			let entityEntry = {}
+			if (ifFirst) {
+				entityEntry = {
+					FEntryID: this.materialInfo.id,
+					FMaterialId: {
+							FNUMBER: this.materialInfo.code
+					},
+					FQCSchemeId: {
+							FNUMBER: this.formData.qcSchemeId
+					},
+					FUnitID: {
+							FNUMBER: this.formData.unitId
+					},
+					FInspectResult: this.formData.inspectResult,
+					FQCStatus: this.formData.qcStatus,
+					FSupplierId:{
+							FNUMBER: this.supplierInfo?.id
+					},
+					FStockId: {
+							FNUMBER: this.warehouseInfo?.id
+					},
+					FLot: {
+							FNumber: this.warehouseInfo?.lot
+					},
+					FWorkshopId: {
+							FNUMBER: this.warehouseInfo?.WorkshopId
+					},
+					F_W_StockLocId: this.formData.fWStockLocId,
+					FBaseUnitId: {
+							FNUMBER: this.formData.baseUnitId ? this.formData.baseUnitId : this.formData.unitId
+					},
+					FItemDetail: itemDetails
+				}
+			} else {
+				if (ifChanged) {
+					entityEntry = {
+						FEntryID: this.materialInfo.id,
+						FQCSchemeId: {
+								FNUMBER: this.formData.qcSchemeId
+						},
+						FUnitID: {
+								FNUMBER: this.formData.unitId
+						},
+						FSampleDamageQty: Number(this.formData.sampleDamageQty), //ifChanged ? Number(this.formData.sampleDamageQty) : 0,
+						FUnqualifiedQty: ifChanged ? Number(this.formData.unqualifiedQty) : 0,
+						FQualifiedQty: ifChanged ? Number(this.formData.qualifiedQty) : 0,
+						FMemo2: this.formData.memo,
+						FSampleDamageBearer: this.formData.sampleDamageBearer,
+						FInspectResult: this.formData.inspectResult,
+						F_W_StockLocId: this.formData.fWStockLocId,
+						FPolicyDetail: policyDetails,
+					}
+				} else {
+					entityEntry = {
+						FEntryID: this.materialInfo.id,
+						FQCSchemeId: {
+								FNUMBER: this.formData.qcSchemeId
+						},
+						FUnitID: {
+								FNUMBER: this.formData.unitId
+						},
+						FMemo2: this.formData.memo,
+						FSampleDamageBearer: this.formData.sampleDamageBearer,
+						FInspectResult: this.formData.inspectResult,
+						F_W_StockLocId: this.formData.fWStockLocId,
+						FPolicyDetail: policyDetails,
+					}
+				}
+			}
+			const saveData = {
+				NeedUpDateFields: [],
+				NeedReturnFields: [],
+				IsDeleteEntry: false,
+				SubSystemId: "",
+				IsVerifyBaseDataField: false,
+				IsEntryBatchFill: false,
+				ValidateFlag: true,
+				NumberSearch: true,
+				IsAutoAdjustField: false,
+				InterationFlags: "",
+				IgnoreInterationFlag: "",
+				IsControlPrecision: false,
+				ValidateRepeatJson: false,
+				Model: {
+					FID: this.formData.fId,
+					FBillTypeID: {
+							FNUMBER: this.formData.billTypeID
+					},
+					FBusinessType: this.formData.businessType,
+					FDate: this.formData.date || dateStr, 
+					FSourceOrgId: {
+							FNUMBER: this.formData.sourceOrgId
+					},
+					FInspectOrgId: {
+							FNUMBER: this.formData.inspectOrgId
+					},
+					FEntity: [entityEntry]
+				}
+			};
+			if (!ifFirst) {
+				saveData.NeedUpDateFields = ["FEntity", "FQCSchemeId", "FUnitID", "FSampleDamageQty", "FQualifiedQty", "FUnqualifiedQty", "FMemo2", "FSampleDamageBearer", "FInspectResult", "F_W_StockLocId", "FPolicyDetail", "FPolicyStatus", "FPolicyQty", "FBasePolicyQty", "FUsePolicy"]
+			}
+			saveData.Model.F_XCX_JSON = JSON.stringify(saveData)
 			return saveData;
 		},
 		

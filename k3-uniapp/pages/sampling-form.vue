@@ -29,7 +29,7 @@
 			<uni-row :gutter="20">
 				<uni-col :span="12">
 					<uni-forms-item label="样本不合格数" name="sUnqualifiedQty">
-						<uni-easyinput v-model="formData.sUnqualifiedQty" disabled placeholder="请输入样本不合格数" />
+						<uni-easyinput type="number" v-model="formData.sUnqualifiedQty" :disabled="readOnly" placeholder="请输入样本不合格数" />
 					</uni-forms-item>
 				</uni-col>
 				<uni-col :span="12">
