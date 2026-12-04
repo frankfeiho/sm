@@ -1219,15 +1219,16 @@ export default {
 		},
 		changeUsePolicy(e, type) {
 			const jysl = Math.floor(this.formData.inspectQty)
+			const phs = Math.floor(this.formData.sampleDamageQty)
 			if (type === 'pass') {
 				if (e !== 'A') {
-					this.$set(this.formData, 'qualifiedQty', null)
-					this.$set(this.formData, 'unqualifiedQty', jysl)
+					this.$set(this.formData, 'qualifiedQty', 0)
+					this.$set(this.formData, 'unqualifiedQty', jysl - phs)
 				}
 			} else {
 				if (e === 'A') {
-					this.$set(this.formData, 'qualifiedQty', jysl)
-					this.$set(this.formData, 'unqualifiedQty', null)
+					this.$set(this.formData, 'qualifiedQty', jysl - phs)
+					this.$set(this.formData, 'unqualifiedQty', 0)
 				}
 			}
 		},

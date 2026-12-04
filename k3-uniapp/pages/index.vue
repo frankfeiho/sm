@@ -5,8 +5,8 @@
 				<view class="tags" v-if="searchType === '1'">
 					<view class="tag" :class="{active: activeTab === 0}" @click="switchTab(0)">全部<text class="text">{{tabCounts.all}}</text></view>
 					<view class="tag" :class="{active: activeTab === 1}" @click="switchTab(1)">未质检完成<text class="text">{{tabCounts.unfinished}}</text></view>
-					<view class="tag" :class="{active: activeTab === 2}" @click="switchTab(2)">今日新到<text class="text">{{tabCounts.today}}</text></view>
-					<view class="tag" :class="{active: activeTab === 3}" @click="switchTab(3)">已质检完成<text class="text">{{tabCounts.finished}}</text></view>
+					<view class="tag" :class="{active: activeTab === 2}" @click="switchTab(2)">急检<text class="text">{{tabCounts.today}}</text></view>
+					<!-- <view class="tag" :class="{active: activeTab === 3}" @click="switchTab(3)">已质检完成<text class="text">{{tabCounts.finished}}</text></view> -->
 				</view>
 				<view class="inputs" v-else>
 					<uni-easyinput suffixIcon="search" v-model="searchText" placeholder="请输入物料编码或者供应商" @confirm="searchClick" @iconClick="searchClick"></uni-easyinput>
@@ -36,12 +36,16 @@
 					<view class="scroll-view-item" v-for="(item, index) in dataList" :key="index">
 						<view class="header">
 							<navigator :url="`/pages/detail?billNo=${encodeURIComponent(item.billNo)}&formId=QM_InspectBill`">
-								<h2>{{item.materialName}}</h2>
+								<h2>{{item.materialID}}</h2>
 							</navigator>
 						</view>
 						<view class="content">
 							<navigator :url="`/pages/detail?billNo=${encodeURIComponent(item.billNo)}&formId=QM_InspectBill`">
 								<ul>
+									<li>
+										<view class="label">物料名称：</view>
+										<view class="value">{{item.materialName}}</view>
+									</li>
 									<li>
 										<view class="label">供应商：</view>
 										<view class="value">{{item.supplier}}</view>
@@ -65,10 +69,6 @@
 									<li>
 										<view class="label">单据状态：</view>
 										<view class="value">{{item.documentStatus}}</view>
-									</li>
-									<li>
-										<view class="label">物料编码：</view>
-										<view class="value">{{item.materialID}}</view>
 									</li>
 									<li>
 										<view class="label">质检状态：</view>
